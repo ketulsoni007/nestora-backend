@@ -1,0 +1,61 @@
+name	slug	category	imageUrl	isActive	sortOrder
+Swimming Pool	swimming-pool	Recreation	null	true	1
+Gymnasium	gymnasium	Fitness	null	true	2
+Garden	garden	Outdoor	null	true	3
+Children's Play Area	childrens-play-area	Family	null	true	4
+Clubhouse	clubhouse	Recreation	null	true	5
+Lift / Elevator	lift-elevator	Building	null	true	6
+24/7 Security	security-24-7	Security	null	true	7
+CCTV Surveillance	cctv-surveillance	Security	null	true	8
+Power Backup	power-backup	Utilities	null	true	9
+1Reserved Parking	reserved-parking	Parking	null	true	10
+1Visitor Parking	visitor-parking	Parking	null	true	11
+1Covered Parking	covered-parking	Parking	null	true	12
+1Open Parking	open-parking	Parking	null	true	13
+1Water Supply	water-supply	Utilities	null	true	14
+1Rainwater Harvesting	rainwater-harvesting	Utilities	null	true	15
+1Fire Safety System	fire-safety-system	Safety	null	true	16
+1Intercom	intercom	Security	null	true	17
+1Gated Community	gated-community	Security	null	true	18
+1Jogging Track	jogging-track	Outdoor	null	true	19
+2Indoor Games Room	indoor-games-room	Recreation	null	true	20
+2Multipurpose Hall	multipurpose-hall	Recreation	null	true	21
+2Yoga / Meditation Room	yoga-meditation-room	Fitness	null	true	22
+2Basketball Court	basketball-court	Sports	null	true	23
+2Tennis Court	tennis-court	Sports	null	true	24
+2Badminton Court	badminton-court	Sports	null	true	25
+2Senior Citizen Sit-out	senior-citizen-sit-out	Family	null	true	26
+2Wi-Fi / Internet	wifi-internet	Connectivity	null	true	27
+2Waste Management	waste-management	Utilities	null	true	28
+2Sewage Treatment Plant	sewage-treatment-plant	Utilities	null	true	29
+3Solar Power	solar-power	Utilities	null	true	30
+3EV Charging Station	ev-charging-station	Parking	null	true	31
+3Pet-Friendly Area	pet-friendly-area	Outdoor	null	true	32
+3Balcony	balcony	Property Feature	null	true	33
+3Terrace	terrace	Property Feature	null	true	34
+3Modular Kitchen	modular-kitchen	Interior	null	true	35
+3Wardrobes	wardrobes	Interior	null	true	36
+3Air Conditioning	air-conditioning	Interior	null	true	37
+3False Ceiling	false-ceiling	Interior	null	true	38
+3Vastu Compliant	vastu-compliant	Property Feature	null	true	39
+4Furnished Interiors	furnished-interiors	Interior	null	true	40
+4Servant Room	servant-room	Property Feature	null	true	41
+4Store Room	store-room	Property Feature	null	true	42
+4Study Room	study-room	Property Feature	null	true	43
+4Home Automation	home-automation	Technology	null	true	44
+4Landscaped Grounds	landscaped-grounds	Outdoor	null	true	45
+4Visitor Management	visitor-management	Security	null	true	46
+4Maintenance Staff	maintenance-staff	Services	null	true	47
+4Laundry Facility	laundry-facility	Services	null	true	48
+4Community Hall	community-hall	Recreation	null	true	49
+5Swimming Pool for Children	childrens-swimming-pool	Recreation	null	true	50
+5Concierge Service	concierge-service	Services	null	true	51
+5Reception / Waiting Area	reception-waiting-area	Commercial	null	true	52
+5Conference Room	conference-room	Commercial	null	true	53
+5Cafeteria	cafeteria	Commercial	null	true	54
+5Food Court	food-court	Commercial	null	true	55
+5Retail Shops	retail-shops	Commercial	null	true	56
+5Loading / Unloading Area	loading-unloading-area	Commercial	null	true	57
+5Warehouse Access	warehouse-access	Commercial	null	true	58
+5High-Speed Elevators	high-speed-elevators	Building	null	true	59
+6Wheelchair Accessibility	wheelchair-accessibility	Accessibility	null	true	60
