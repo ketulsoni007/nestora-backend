@@ -66,6 +66,8 @@ export class PropertyListItemDto {
   @ApiProperty({ enum: ListingVisibility }) visibility: ListingVisibility;
   @ApiProperty({ nullable: true, type: String }) coverImageUrl: string | null;
   @ApiProperty({ example: 4 }) imageCount: number;
+  @ApiProperty({ description: 'True when the signed-in user saved this listing (always false for other roles)' })
+  isSaved: boolean;
   @ApiProperty({ type: PropertyAgentSummaryDto }) agent: PropertyAgentSummaryDto;
   @ApiProperty({ nullable: true, type: String, description: 'Set when status is rejected' })
   rejectionReason: string | null;

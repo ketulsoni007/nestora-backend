@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFiles,
   UseGuards,
@@ -19,7 +20,7 @@ import { ApiPaginatedResponse } from '../../common/decorators/api-paginated-resp
 import { GetUser } from '../../common/decorators/get-user.decorator.js';
 import { ImagesUpload } from '../../common/decorators/images-upload.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
-import { PaginatedResponseDto } from '../../common/dto/pagination.dto.js';
+import { PaginatedResponseDto, PaginationQueryDto } from '../../common/dto/pagination.dto.js';
 import { JwtAuthGuard } from '../../common/guard/jwt-auth-guard.js';
 import { RolesGuard } from '../../common/guard/roles.guard.js';
 import { UserRole } from '../../generated/prisma/enums.js';
@@ -36,6 +37,7 @@ import { ReviewPropertyDto, UpdatePropertyStatusDto } from './dto/review-propert
 import { UpdatePropertyDto } from './dto/update-property.dto.js';
 import { MAX_PROPERTY_IMAGES } from './properties.constants.js';
 import { PropertiesService } from './properties.service.js';
+import { SavedPropertiesService } from './saved-properties.service.js';
 
 // admin is a view-only demo role: it can read everything but change nothing.
 // superAdmin manages every listing; agents manage their own.
@@ -47,7 +49,10 @@ const SUPER_ADMIN = [UserRole.superAdmin] as const;
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('properties')
 export class PropertiesController {
-  constructor(private readonly propertiesService: PropertiesService) {}
+  constructor(
+    private readonly propertiesService: PropertiesService,
+    private readonly savedPropertiesService: SavedPropertiesService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -80,6 +85,21 @@ export class PropertiesController {
     @GetUser() user: AuthenticatedUser,
   ): Promise<PaginatedResponseDto<PropertyListItemDto>> {
     return this.propertiesService.findAll(query, user);
+  }
+
+  // Declared before ":id" so "saved" is not read as an id.
+  @Get('saved')
+  @Roles(UserRole.user)
+  @ApiOperation({
+    summary: 'My saved listings (the heart), newest saved first',
+    description: 'Listings that are no longer active and public are left out.',
+  })
+  @ApiPaginatedResponse(PropertyListItemDto)
+  async findSaved(
+    @Query() query: PaginationQueryDto,
+    @GetUser() user: AuthenticatedUser,
+  ): Promise<PaginatedResponseDto<PropertyListItemDto>> {
+    return this.savedPropertiesService.findMine(user.id, query);
   }
 
   @Get('agent-options')
@@ -149,6 +169,31 @@ export class PropertiesController {
     @GetUser() user: AuthenticatedUser,
   ): Promise<PropertyDetailDto> {
     return this.propertiesService.updateStatus(id, dto, user);
+  }
+
+  @Put(':id/save')
+  @Roles(UserRole.user)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Save a listing (safe to repeat)' })
+  @ApiResponse({ status: 204, description: 'Saved' })
+  @ApiResponse({ status: 404, description: 'Listing not found or not visible to users' })
+  async save(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.savedPropertiesService.save(user.id, id);
+  }
+
+  @Delete(':id/save')
+  @Roles(UserRole.user)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Unsave a listing (safe to repeat)' })
+  @ApiResponse({ status: 204, description: 'Removed from saved' })
+  async unsave(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.savedPropertiesService.unsave(user.id, id);
   }
 
   @Delete(':id')

@@ -33,6 +33,7 @@ import {
 import { PropertyQueryDto } from './dto/property-query.dto.js';
 import { ReviewPropertyDto, UpdatePropertyStatusDto } from './dto/review-property.dto.js';
 import { UpdatePropertyDto } from './dto/update-property.dto.js';
+import { SavedPropertiesService } from './saved-properties.service.js';
 import {
   MAX_PROPERTY_IMAGES,
   normalizePlaceName,
@@ -85,6 +86,7 @@ export class PropertiesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fileUploadService: FileUploadService,
+    private readonly savedProperties: SavedPropertiesService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -212,7 +214,18 @@ export class PropertiesService {
       this.prisma.property.count({ where }),
     ]);
 
-    return buildPaginatedResponse(rows.map(toPropertyListItem), total, page, limit);
+    // Hearts on the cards: only users save listings.
+    const savedIds =
+      actor.role === UserRole.user
+        ? await this.savedProperties.savedIdsAmong(actor.id, rows.map((row) => row.id))
+        : new Set<string>();
+
+    return buildPaginatedResponse(
+      rows.map((row) => toPropertyListItem(row, savedIds.has(row.id))),
+      total,
+      page,
+      limit,
+    );
   }
 
   async findOne(id: string, actor: Actor): Promise<PropertyDetailDto> {
@@ -232,7 +245,11 @@ export class PropertiesService {
       throw new NotFoundException(`Property with id "${id}" not found`);
     }
 
-    return toPropertyDetail(row);
+    const isSaved =
+      actor.role === UserRole.user &&
+      (await this.savedProperties.savedIdsAmong(actor.id, [row.id])).has(row.id);
+
+    return toPropertyDetail(row, isSaved);
   }
 
   /** Active agents for the form's agent picker, searched in the database and capped. */

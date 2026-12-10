@@ -64,7 +64,7 @@ type DetailRow = Prisma.PropertyGetPayload<{ include: typeof propertyDetailInclu
 const toNumber = (value: Prisma.Decimal) => value.toNumber();
 const toNumberOrNull = (value: Prisma.Decimal | null) => (value === null ? null : value.toNumber());
 
-export function toPropertyListItem(row: ListRow): PropertyListItemDto {
+export function toPropertyListItem(row: ListRow, isSaved = false): PropertyListItemDto {
   const { referenceNumber, images, _count, price, carpetArea, builtUpArea, ...rest } = row;
 
   return {
@@ -75,10 +75,11 @@ export function toPropertyListItem(row: ListRow): PropertyListItemDto {
     builtUpArea: toNumberOrNull(builtUpArea),
     coverImageUrl: images[0]?.imageUrl ?? null,
     imageCount: _count.images,
+    isSaved,
   };
 }
 
-export function toPropertyDetail(row: DetailRow): PropertyDetailDto {
+export function toPropertyDetail(row: DetailRow, isSaved = false): PropertyDetailDto {
   const {
     referenceNumber,
     images,
@@ -112,5 +113,6 @@ export function toPropertyDetail(row: DetailRow): PropertyDetailDto {
     amenities: amenities.map(({ amenity }) => amenity),
     coverImageUrl: cover?.imageUrl ?? null,
     imageCount: images.length,
+    isSaved,
   };
 }

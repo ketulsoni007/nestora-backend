@@ -107,6 +107,12 @@ enum PreferredTenants {
   company
 }
 
+enum EnquiryStatus {
+  new
+  in_progress
+  closed
+}
+
 enum ListingVisibility {
   public
   private
@@ -130,6 +136,9 @@ model User {
 
   properties         Property[]    @relation("PropertyAgent")
   reviewedProperties Property[]    @relation("PropertyReviewer")
+  savedProperties    SavedProperty[]
+  enquiriesSent      Enquiry[]        @relation("EnquiryUser")
+  enquiriesReceived  Enquiry[]        @relation("EnquiryAgent")
   sessions           UserSession[]
 
   @@index([role, status])
@@ -227,6 +236,8 @@ model Property {
 
   images    PropertyImage[]
   amenities PropertyAmenity[]
+  savedBy   SavedProperty[]
+  enquiries Enquiry[]
 
   @@index([agentId, status])
   @@index([purpose, propertyType, status])
@@ -278,4 +289,54 @@ model PropertyAmenity {
   @@id([propertyId, amenityId])
   @@index([amenityId])
   @@map("property_amenities")
+}
+
+/// A listing a user saved (the heart). One row per user and listing.
+model SavedProperty {
+  userId     String   @map("user_id")
+  propertyId String   @map("property_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, propertyId])
+  // "My saved", newest first
+  @@index([userId, createdAt])
+  @@index([propertyId])
+  @@map("saved_properties")
+}
+
+/// A user asking an agent about a listing ("Enquire" on the detail page).
+model Enquiry {
+  id         String @id @default(uuid())
+  propertyId String @map("property_id")
+  userId     String @map("user_id")
+  /// The listing's agent when the enquiry was sent (kept even if the listing moves to another agent).
+  agentId    String @map("agent_id")
+
+  message                String         @db.VarChar(1000)
+  contactPhone           String?        @map("contact_phone") @db.VarChar(20)
+  preferredContactMethod ContactMethod? @map("preferred_contact_method")
+  /// Day the user would like to visit, if any.
+  visitDate              DateTime?      @map("visit_date") @db.Date
+
+  status    EnquiryStatus @default(new)
+  /// The agent's answer, shown to the user.
+  reply     String?       @db.VarChar(1000)
+  repliedAt DateTime?     @map("replied_at")
+  closedAt  DateTime?     @map("closed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user     User     @relation("EnquiryUser", fields: [userId], references: [id], onDelete: Cascade)
+  agent    User     @relation("EnquiryAgent", fields: [agentId], references: [id], onDelete: Cascade)
+
+  // "My enquiries" (user) and the agent inbox, newest first
+  @@index([userId, createdAt])
+  @@index([agentId, status, createdAt])
+  @@index([propertyId, userId, status])
+  @@map("enquiries")
 }
