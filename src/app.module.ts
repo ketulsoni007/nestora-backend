@@ -5,13 +5,15 @@ import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AmenitiesModule } from './modules/amenities/amenities.module.js';
+import { PropertiesModule } from './modules/properties/properties.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     AuthModule,
-    AmenitiesModule
+    AmenitiesModule,
+    PropertiesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

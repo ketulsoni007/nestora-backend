@@ -6,7 +6,6 @@ import {
     HttpCode,
     HttpStatus,
     Param,
-    ParseBoolPipe,
     ParseUUIDPipe,
     Patch,
     Post,
@@ -17,7 +16,6 @@ import {
 import {
     ApiBearerAuth,
     ApiOperation,
-    ApiQuery,
     ApiResponse,
     ApiTags,
 } from '@nestjs/swagger';

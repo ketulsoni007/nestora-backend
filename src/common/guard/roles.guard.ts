@@ -1,6 +1,5 @@
 import { Reflector } from '@nestjs/core';
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
-import { Observable } from 'rxjs';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
 import { UserRole } from '../../generated/prisma/enums.js';
 
