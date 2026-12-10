@@ -6,6 +6,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AmenitiesModule } from './modules/amenities/amenities.module.js';
 import { EnquiriesModule } from './modules/enquiries/enquiries.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
 
 @Module({
@@ -16,6 +18,8 @@ import { PropertiesModule } from './modules/properties/properties.module.js';
     AmenitiesModule,
     PropertiesModule,
     EnquiriesModule,
+    UsersModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

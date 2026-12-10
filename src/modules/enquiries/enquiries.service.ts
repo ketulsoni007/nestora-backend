@@ -11,6 +11,7 @@ import { EnquiryStatus, UserRole } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../auth/auth.utils.js';
 import { parseReferenceCode } from '../properties/properties.constants.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { userVisibleListing } from '../properties/saved-properties.service.js';
 import type { CreateEnquiryDto } from './dto/create-enquiry.dto.js';
 import type { MyEnquiriesQueryDto, ReceivedEnquiriesQueryDto } from './dto/enquiry-query.dto.js';
@@ -29,7 +30,10 @@ const canViewAll = (actor: Actor) =>
 
 @Injectable()
 export class EnquiriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeService,
+  ) {}
 
   // ---------------------------------------------------------------------------
   // User side
@@ -69,7 +73,9 @@ export class EnquiriesService {
       },
       select: enquirySelect,
     });
-    return toEnquiry(row);
+    const enquiry = toEnquiry(row);
+    this.realtime.enquiryCreated(enquiry, actor.id);
+    return enquiry;
   }
 
   async findMine(
@@ -100,7 +106,9 @@ export class EnquiriesService {
       data: { status: EnquiryStatus.closed, closedAt: new Date() },
       select: enquirySelect,
     });
-    return toEnquiry(updated);
+    const enquiry = toEnquiry(updated);
+    this.realtime.enquiryUpdated(enquiry, actor.id);
+    return enquiry;
   }
 
   // ---------------------------------------------------------------------------
@@ -164,7 +172,9 @@ export class EnquiriesService {
     }
 
     const updated = await this.prisma.enquiry.update({ where: { id }, data, select: enquirySelect });
-    return toEnquiry(updated);
+    const enquiry = toEnquiry(updated);
+    this.realtime.enquiryUpdated(enquiry, actor.id);
+    return enquiry;
   }
 
   // ---------------------------------------------------------------------------

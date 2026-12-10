@@ -1,17 +1,23 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { buildPaginatedResponse, PaginatedResponseDto, PaginationQueryDto } from '../../common/dto/pagination.dto.js';
-import { ListingStatus, ListingVisibility } from '../../generated/prisma/enums.js';
+import { ListingStatus, ListingVisibility, UserStatus } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { PropertyListItemDto } from './dto/property-response.dto.js';
 import { propertyListSelect, toPropertyListItem } from './property.mapper.js';
 
-/** Listings a user (buyer / tenant) can see, and therefore save. */
+/**
+ * Listings a user (buyer / tenant) can see, and therefore save or enquire
+ * about: live, public, and owned by an agent who is still active. A blocked
+ * or deactivated agent's listings disappear for buyers and come back,
+ * untouched, when the agent is active again.
+ */
 export const userVisibleListing = {
   deletedAt: null,
   status: ListingStatus.active,
   visibility: ListingVisibility.public,
+  agent: { status: UserStatus.active, deletedAt: null },
 } satisfies Prisma.PropertyWhereInput;
 
 /** The heart on a listing: save, unsave, and "My saved". */

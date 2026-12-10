@@ -29,6 +29,7 @@ import { AgentOptionsQueryDto } from './dto/agent-options-query.dto.js';
 import { CreatePropertyDto } from './dto/create-property.dto.js';
 import {
   AgentOptionDto,
+  CityOptionDto,
   PropertyDetailDto,
   PropertyListItemDto,
 } from './dto/property-response.dto.js';
@@ -102,9 +103,18 @@ export class PropertiesController {
     return this.savedPropertiesService.findMine(user.id, query);
   }
 
+  @Get('cities')
+  @ApiOperation({ summary: 'Cities with listings the caller can see, with counts (filter chips)' })
+  @ApiResponse({ status: 200, type: [CityOptionDto] })
+  async findCities(@GetUser() user: AuthenticatedUser): Promise<CityOptionDto[]> {
+    return this.propertiesService.findCities(user);
+  }
+
   @Get('agent-options')
-  @Roles(...SUPER_ADMIN)
-  @ApiOperation({ summary: 'Active agents for the "Agent" picker of the property form, searched server-side (max 50)' })
+  @Roles(UserRole.admin, UserRole.superAdmin)
+  @ApiOperation({
+    summary: 'Agents for the form\'s agent picker and the list filter, searched server-side (max 50)',
+  })
   @ApiResponse({ status: 200, type: [AgentOptionDto] })
   async findAgentOptions(@Query() query: AgentOptionsQueryDto): Promise<AgentOptionDto[]> {
     return this.propertiesService.findAgentOptions(query);

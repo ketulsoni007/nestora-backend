@@ -27,13 +27,14 @@ import {
 import { CreatePropertyDto } from './dto/create-property.dto.js';
 import {
   AgentOptionDto,
+  CityOptionDto,
   PropertyDetailDto,
   PropertyListItemDto,
 } from './dto/property-response.dto.js';
 import { PropertyQueryDto } from './dto/property-query.dto.js';
 import { ReviewPropertyDto, UpdatePropertyStatusDto } from './dto/review-property.dto.js';
 import { UpdatePropertyDto } from './dto/update-property.dto.js';
-import { SavedPropertiesService } from './saved-properties.service.js';
+import { SavedPropertiesService, userVisibleListing } from './saved-properties.service.js';
 import {
   MAX_PROPERTY_IMAGES,
   normalizePlaceName,
@@ -166,8 +167,7 @@ export class PropertiesService {
       where.agentId = actor.id;
       if (query.status) where.status = query.status;
     } else {
-      where.status = ListingStatus.active;
-      where.visibility = ListingVisibility.public;
+      Object.assign(where, userVisibleListing);
     }
 
     if (query.purpose) where.purpose = query.purpose;
@@ -234,11 +234,17 @@ export class PropertiesService {
       include: propertyDetailInclude,
     });
 
+    const isPublic =
+      !!row && row.status === ListingStatus.active && row.visibility === ListingVisibility.public;
     const canSee =
       row &&
       (canViewAll(actor) ||
         row.agentId === actor.id ||
-        (row.status === ListingStatus.active && row.visibility === ListingVisibility.public));
+        // Buyers: also only while the listing's agent is active.
+        (isPublic &&
+          (await this.prisma.user.count({
+            where: { id: row.agentId, status: UserStatus.active, deletedAt: null },
+          })) > 0));
 
     // Hidden listings look the same as missing ones to people who can't see them.
     if (!row || !canSee) {
@@ -252,11 +258,31 @@ export class PropertiesService {
     return toPropertyDetail(row, isSaved);
   }
 
+  /** Cities that have listings the actor can see, most listings first (filter chips). */
+  async findCities(actor: Actor): Promise<CityOptionDto[]> {
+    const where: Prisma.PropertyWhereInput = canViewAll(actor)
+      ? { deletedAt: null }
+      : actor.role === UserRole.agent
+        ? { deletedAt: null, agentId: actor.id }
+        : userVisibleListing;
+
+    const groups = await this.prisma.property.groupBy({
+      by: ['city'],
+      where,
+      _count: { _all: true },
+      orderBy: { _count: { city: 'desc' } },
+      take: 30,
+    });
+    return groups.map((group) => ({ city: group.city, count: group._count._all }));
+  }
+
   /** Active agents for the form's agent picker, searched in the database and capped. */
   async findAgentOptions(query: AgentOptionsQueryDto): Promise<AgentOptionDto[]> {
     const limit = query.limit ?? AGENT_OPTIONS_DEFAULT_LIMIT;
     const search = query.search?.trim();
-    const activeAgent = { role: UserRole.agent, status: UserStatus.active, deletedAt: null };
+    const activeAgent = query.includeInactive
+      ? { role: UserRole.agent, deletedAt: null }
+      : { role: UserRole.agent, status: UserStatus.active, deletedAt: null };
     const select = { id: true, fullName: true, agencyName: true, avatarUrl: true } as const;
 
     const agents = await this.prisma.user.findMany({

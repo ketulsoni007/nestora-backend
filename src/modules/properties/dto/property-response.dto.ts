@@ -115,6 +115,11 @@ export class PropertyDetailDto extends OmitType(PropertyListItemDto, ['agent'] a
 }
 
 /** For the admin's "Agent" dropdown. */
+export class CityOptionDto {
+  @ApiProperty({ example: 'Ahmedabad' }) city: string;
+  @ApiProperty({ example: 24, description: 'Listings in this city you can see' }) count: number;
+}
+
 export class AgentOptionDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'Ketan Shah' }) fullName: string;
