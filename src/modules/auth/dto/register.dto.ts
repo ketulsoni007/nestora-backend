@@ -18,6 +18,11 @@ import { normalizeEmail } from '../auth.utils.js';
 export const SELF_REGISTER_ROLES = [UserRole.user, UserRole.agent] as const;
 export type SelfRegisterRole = (typeof SELF_REGISTER_ROLES)[number];
 
+/** 8+ characters with an upper and lower case letter, a number and a special character. */
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+export const PASSWORD_PATTERN_MESSAGE =
+    'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character';
+
 const trim = ({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value;
 
@@ -70,13 +75,7 @@ export class RegisterDto {
     @MinLength(8, {
         message: 'Password must be at least 8 characters long',
     })
-    @Matches(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-        {
-            message:
-                'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character',
-        },
-    )
+    @Matches(PASSWORD_PATTERN, { message: PASSWORD_PATTERN_MESSAGE })
     password: string;
 
     @ApiProperty({

@@ -9,6 +9,7 @@ import { EnquiriesModule } from './modules/enquiries/enquiries.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { PropertiesModule } from './modules/properties/properties.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     UsersModule,
     RealtimeModule,
     NotificationsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

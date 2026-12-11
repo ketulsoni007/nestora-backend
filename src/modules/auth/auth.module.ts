@@ -4,6 +4,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 
 import { FileUploadModule } from '../../common/file-upload/file-upload.module.js';
+import { AccountController } from './account.controller.js';
+import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { parseExpiresIn } from './auth.utils.js';
@@ -35,10 +37,11 @@ import { RefreshTokenStrategy } from './strategies/refresh-token-strategy.js';
         }),
     ],
 
-    controllers: [AuthController],
+    controllers: [AuthController, AccountController],
 
     providers: [
         AuthService,
+        AccountService,
         JwtStrategy,
         RefreshTokenStrategy,
         RefreshTokenGuard,
