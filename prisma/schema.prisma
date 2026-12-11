@@ -118,6 +118,37 @@ enum ListingVisibility {
   private
 }
 
+/// text: written by the buyer or agent. status: a line the system adds when the enquiry's status changes.
+enum MessageKind {
+  text
+  status
+}
+
+enum AttachmentKind {
+  image
+  document
+}
+
+/// What happened. The app turns type + params into translated text and a screen to open.
+enum NotificationType {
+  /// agent: a buyer sent an enquiry
+  enquiry_received
+  /// buyer or agent: new messages in a conversation (one notification per conversation, counted)
+  message_received
+  /// buyer: the agent moved their enquiry to in_progress or closed
+  enquiry_status_changed
+  /// agent: the buyer withdrew their enquiry
+  enquiry_withdrawn
+  /// agent: an admin approved their listing
+  listing_approved
+  /// agent: an admin rejected their listing (params.reason)
+  listing_rejected
+  /// admins: an agent sent a listing for review
+  listing_submitted
+  /// anyone: their blocked or deactivated account is active again
+  account_restored
+}
+
 model User {
   id            String     @id @default(uuid())
   role          UserRole   @default(user)
@@ -140,6 +171,10 @@ model User {
   enquiriesSent      Enquiry[]        @relation("EnquiryUser")
   enquiriesReceived  Enquiry[]        @relation("EnquiryAgent")
   sessions           UserSession[]
+  enquiryMessages    EnquiryMessage[] @relation("MessageSender")
+  deletedMessages    EnquiryMessage[] @relation("MessageDeletedBy")
+  notifications      Notification[]   @relation("NotificationRecipient")
+  notificationsSent  Notification[]   @relation("NotificationActor")
 
   @@index([role, status])
   @@map("users")
@@ -327,6 +362,18 @@ model Enquiry {
   repliedAt DateTime?     @map("replied_at")
   closedAt  DateTime?     @map("closed_at")
 
+  /// The buyer lets the agent see their phone number. They can turn it on later from the chat.
+  phoneShared Boolean @default(true) @map("phone_shared")
+
+  // Conversation. lastMessageAt orders the inbox; each side's lastReadAt drives unread counts
+  // and "seen" ticks; clearedAt is "Delete chat" for that side: older messages stay hidden
+  // for them, and the chat leaves their list until a newer message arrives.
+  lastMessageAt   DateTime  @default(now()) @map("last_message_at")
+  buyerLastReadAt DateTime? @map("buyer_last_read_at")
+  agentLastReadAt DateTime? @map("agent_last_read_at")
+  buyerClearedAt  DateTime? @map("buyer_cleared_at")
+  agentClearedAt  DateTime? @map("agent_cleared_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -334,9 +381,102 @@ model Enquiry {
   user     User     @relation("EnquiryUser", fields: [userId], references: [id], onDelete: Cascade)
   agent    User     @relation("EnquiryAgent", fields: [agentId], references: [id], onDelete: Cascade)
 
+  messages EnquiryMessage[]
+
   // "My enquiries" (user) and the agent inbox, newest first
   @@index([userId, createdAt])
   @@index([agentId, status, createdAt])
   @@index([propertyId, userId, status])
+  @@index([userId, lastMessageAt])
+  @@index([agentId, lastMessageAt])
   @@map("enquiries")
+}
+
+/// One message in an enquiry's conversation. Never hard-deleted: admins can still read
+/// deleted and edited messages for moderation.
+model EnquiryMessage {
+  id        String      @id @default(uuid())
+  enquiryId String      @map("enquiry_id")
+  senderId  String      @map("sender_id")
+  kind      MessageKind @default(text)
+
+  /// Empty when the message is only attachments.
+  body         String?        @db.VarChar(2000)
+  /// status messages: the status the enquiry moved to.
+  statusChange EnquiryStatus? @map("status_change")
+
+  editedAt     DateTime? @map("edited_at")
+  /// The text as first sent, kept when the message is edited (admins only).
+  originalBody String?   @map("original_body") @db.VarChar(2000)
+
+  /// "Delete for everyone" by the sender.
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+  /// "Delete for me", per side.
+  hiddenForBuyerAt DateTime? @map("hidden_for_buyer_at")
+  hiddenForAgentAt DateTime? @map("hidden_for_agent_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  enquiry     Enquiry             @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sender      User                @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  deletedBy   User?               @relation("MessageDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  attachments MessageAttachment[]
+
+  @@index([enquiryId, createdAt])
+  @@index([senderId])
+  @@map("enquiry_messages")
+}
+
+/// A photo or document on a message. The file lives in the private "chat-attachments"
+/// Supabase bucket; the API hands out short-lived signed links.
+model MessageAttachment {
+  id          String         @id @default(uuid())
+  messageId   String         @map("message_id")
+  kind        AttachmentKind
+  storagePath String         @unique @map("storage_path") @db.VarChar(500)
+  fileName    String         @map("file_name") @db.VarChar(255)
+  mimeType    String         @map("mime_type") @db.VarChar(100)
+  sizeBytes   Int            @map("size_bytes")
+  width       Int?
+  height      Int?
+  sortOrder   Int            @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  message EnquiryMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, sortOrder])
+  @@map("message_attachments")
+}
+
+/// In-app notification (the bell). Stored as type + params, not text, so the app can show it
+/// in the user's language. Soft-deleted only.
+model Notification {
+  id      String           @id @default(uuid())
+  userId  String           @map("user_id")
+  type    NotificationType
+  /// Ids and names the app needs for the text and the link (enquiryId, propertyTitle, ...).
+  params  Json             @default("{}")
+  /// Who caused it, for the avatar. Null for system events.
+  actorId String?          @map("actor_id")
+
+  /// Notifications with the same key are merged while unread (e.g. "chat:<enquiryId>"):
+  /// the existing one is bumped and count goes up, instead of one row per message.
+  groupKey String? @map("group_key") @db.VarChar(100)
+  count    Int     @default(1)
+
+  readAt    DateTime? @map("read_at")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  /// Last time it was created or bumped; the list is ordered by this.
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, deletedAt, updatedAt])
+  @@index([userId, readAt])
+  @@index([userId, groupKey])
+  @@map("notifications")
 }

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
-import { ToNullableString, ToTrimmedString } from '../../../common/transforms/form-data.transforms.js';
+import { ToBoolean, ToNullableString, ToTrimmedString } from '../../../common/transforms/form-data.transforms.js';
 import { ContactMethod } from '../../../generated/prisma/enums.js';
 
 export class CreateEnquiryDto {
@@ -38,4 +38,13 @@ export class CreateEnquiryDto {
   @ToNullableString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'visitDate must be a date like 2026-12-20' })
   visitDate?: string | null;
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Let the agent see my phone number and email. Can be turned on later from the chat.',
+  })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  shareContact?: boolean;
 }

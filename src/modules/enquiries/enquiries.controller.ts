@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -24,15 +25,20 @@ import type { AuthenticatedUser } from '../auth/auth.utils.js';
 import { CreateEnquiryDto } from './dto/create-enquiry.dto.js';
 import { MyEnquiriesQueryDto, ReceivedEnquiriesQueryDto } from './dto/enquiry-query.dto.js';
 import { EnquiryDto } from './dto/enquiry-response.dto.js';
+import { UnreadCountDto } from './dto/message-response.dto.js';
 import { UpdateEnquiryDto } from './dto/update-enquiry.dto.js';
 import { EnquiriesService } from './enquiries.service.js';
+import { EnquiryMessagesService } from './enquiry-messages.service.js';
 
 @ApiTags('Enquiries')
 @ApiBearerAuth()
 @Controller('enquiries')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class EnquiriesController {
-  constructor(private readonly enquiriesService: EnquiriesService) {}
+  constructor(
+    private readonly enquiriesService: EnquiriesService,
+    private readonly messagesService: EnquiryMessagesService,
+  ) {}
 
   // ---- user (buyer / tenant)
 
@@ -59,6 +65,17 @@ export class EnquiriesController {
     @GetUser() user: AuthenticatedUser,
   ): Promise<PaginatedResponseDto<EnquiryDto>> {
     return this.enquiriesService.findMine(query, user);
+  }
+
+  @Patch(':id/share-contact')
+  @Roles(UserRole.user)
+  @ApiOperation({ summary: 'Let the agent see my phone number and email' })
+  @ApiResponse({ status: 200, type: EnquiryDto })
+  async shareContact(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: AuthenticatedUser,
+  ): Promise<EnquiryDto> {
+    return this.enquiriesService.shareContact(id, user);
   }
 
   @Patch(':id/withdraw')
@@ -105,6 +122,30 @@ export class EnquiriesController {
   }
 
   // ---- both
+
+  @Get('unread-count')
+  @Roles(UserRole.user, UserRole.agent)
+  @ApiOperation({ summary: 'Unread messages across my conversations (tab badge)' })
+  @ApiResponse({ status: 200, type: UnreadCountDto })
+  async unreadCount(@GetUser() user: AuthenticatedUser): Promise<UnreadCountDto> {
+    return this.messagesService.unreadTotal(user);
+  }
+
+  @Delete(':id/conversation')
+  @Roles(UserRole.user, UserRole.agent)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete chat (for me)',
+    description:
+      'Clears my copy of the history; the thread leaves my list until a newer message arrives. The other side keeps theirs.',
+  })
+  @ApiResponse({ status: 204 })
+  async clear(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.enquiriesService.clear(id, user);
+  }
 
   @Get(':id')
   @ApiOperation({ summary: 'One enquiry (sender, its agent, or admins)' })

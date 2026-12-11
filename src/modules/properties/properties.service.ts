@@ -20,6 +20,7 @@ import {
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../auth/auth.utils.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   AGENT_OPTIONS_DEFAULT_LIMIT,
   AgentOptionsQueryDto,
@@ -88,6 +89,7 @@ export class PropertiesService {
     private readonly prisma: PrismaService,
     private readonly fileUploadService: FileUploadService,
     private readonly savedProperties: SavedPropertiesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -145,7 +147,11 @@ export class PropertiesService {
       throw error;
     }
 
-    return this.findOne(id, actor);
+    const created = await this.findOne(id, actor);
+    if (status === ListingStatus.pending_review) {
+      await this.notifications.listingSubmitted({ agentId, propertyId: id, propertyTitle: created.title });
+    }
+    return created;
   }
 
   // ---------------------------------------------------------------------------
@@ -451,7 +457,14 @@ export class PropertiesService {
       existing.images.filter((image) => removeIds.has(image.id)).map((image) => image.imageUrl),
     );
 
-    return this.findOne(id, actor);
+    const updated = await this.findOne(id, actor);
+    await this.notifyStatusMove(existing.status, statusData.status, {
+      agentId: agentId ?? existing.agentId,
+      actorId: actor.id,
+      propertyId: id,
+      propertyTitle: updated.title,
+    });
+    return updated;
   }
 
   /** Admin approves or rejects a listing that is waiting for review. */
@@ -482,7 +495,16 @@ export class PropertiesService {
             },
     });
 
-    return this.findOne(id, actor);
+    const reviewed = await this.findOne(id, actor);
+    await this.notifications.listingReviewed({
+      agentId: existing.agentId,
+      actorId: actor.id,
+      propertyId: id,
+      propertyTitle: reviewed.title,
+      approved: dto.action === 'approve',
+      reason: dto.action === 'approve' ? null : dto.reason,
+    });
+    return reviewed;
   }
 
   /** Hide / show again / mark sold or rented. Needs no review. */
@@ -612,6 +634,26 @@ export class PropertiesService {
       return { status: ListingStatus.draft };
     }
     return contentChanged || publish === true ? toReview : {};
+  }
+
+  /**
+   * Notifications for a status change made by an edit: an agent sending a
+   * listing for review tells the admins; an admin publishing a listing that was
+   * waiting (or rejected) counts as approving it.
+   */
+  private async notifyStatusMove(
+    from: ListingStatus,
+    to: Prisma.PropertyUncheckedUpdateInput['status'],
+    e: { agentId: string; actorId: string; propertyId: string; propertyTitle: string },
+  ) {
+    if (to === ListingStatus.pending_review && from !== ListingStatus.pending_review) {
+      await this.notifications.listingSubmitted(e);
+    } else if (
+      to === ListingStatus.active &&
+      (from === ListingStatus.pending_review || from === ListingStatus.rejected)
+    ) {
+      await this.notifications.listingReviewed({ ...e, approved: true });
+    }
   }
 
   /** The listing's owner: admins must pick an active agent, agents own theirs. */

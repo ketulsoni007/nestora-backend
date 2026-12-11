@@ -5,6 +5,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../auth/auth.utils.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { formatReferenceCode } from '../properties/properties.constants.js';
 import type { UpdateUserStatusDto } from './dto/update-user-status.dto.js';
@@ -47,7 +48,8 @@ const ORDER_BY: Record<UserSort, Prisma.UserOrderByWithRelationInput[]> = {
 const isManagedRole = (role: UserRole): role is ManagedRole =>
   (MANAGED_ROLES as readonly string[]).includes(role);
 
-function toManagedUser(row: ManagedUserRow): ManagedUserDto {
+/** A plain object with the DTO's fields (spreading a class-typed value trips no-misused-spread). */
+function toManagedUser(row: ManagedUserRow): Pick<ManagedUserDto, keyof ManagedUserDto> {
   const { _count, ...user } = row;
   return {
     ...user,
@@ -68,6 +70,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async findAll(query: UserQueryDto): Promise<PaginatedResponseDto<ManagedUserDto>> {
@@ -169,6 +172,8 @@ export class UsersService {
 
     if (dto.status !== UserStatus.active) {
       this.realtime.accountStatusChanged(id, { status: dto.status, reason: blockedReason });
+    } else if (target.status !== UserStatus.active) {
+      await this.notifications.accountRestored(id, actor.id);
     }
 
     return this.findOne(id);

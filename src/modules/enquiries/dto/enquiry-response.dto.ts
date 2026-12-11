@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+import { MessagePreviewDto } from './message-response.dto.js';
+
 import {
   ContactMethod,
   EnquiryStatus,
@@ -27,8 +29,14 @@ export class EnquiryPersonDto {
   @ApiProperty() id: string;
   @ApiProperty() fullName: string;
   @ApiProperty({ nullable: true, type: String }) avatarUrl: string | null;
-  @ApiProperty() email: string;
-  @ApiProperty() phone: string;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: "Buyer: null for the agent until the buyer shares their contact details",
+  })
+  email: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Same rule as email' })
+  phone: string | null;
 }
 
 export class EnquiryAgentDto extends EnquiryPersonDto {
@@ -45,6 +53,15 @@ export class EnquiryDto {
   @ApiProperty({ nullable: true, type: String }) reply: string | null;
   @ApiProperty({ nullable: true, type: Date }) repliedAt: Date | null;
   @ApiProperty({ nullable: true, type: Date }) closedAt: Date | null;
+  @ApiProperty({ description: "The buyer lets the agent see their phone and email" })
+  phoneShared: boolean;
+  @ApiProperty({ description: 'Orders the conversation list' }) lastMessageAt: Date;
+  @ApiProperty({ type: MessagePreviewDto, nullable: true }) lastMessage: MessagePreviewDto | null;
+  @ApiProperty({ description: 'Messages the viewer has not read (0 for admins)' })
+  unreadCount: number;
+  @ApiProperty({ nullable: true, type: Date, description: 'For "seen" ticks' })
+  buyerLastReadAt: Date | null;
+  @ApiProperty({ nullable: true, type: Date }) agentLastReadAt: Date | null;
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
   @ApiProperty({ type: EnquiryPropertyDto }) property: EnquiryPropertyDto;
