@@ -29,6 +29,7 @@ import { AgentOptionsQueryDto } from './dto/agent-options-query.dto.js';
 import { CreatePropertyDto } from './dto/create-property.dto.js';
 import {
   AgentOptionDto,
+  CategoryCountsDto,
   CityOptionDto,
   PropertyDetailDto,
   PropertyListItemDto,
@@ -108,6 +109,13 @@ export class PropertiesController {
   @ApiResponse({ status: 200, type: [CityOptionDto] })
   async findCities(@GetUser() user: AuthenticatedUser): Promise<CityOptionDto[]> {
     return this.propertiesService.findCities(user);
+  }
+
+  @Get('categories')
+  @ApiOperation({ summary: 'How many listings the caller can see per home-screen category' })
+  @ApiResponse({ status: 200, type: CategoryCountsDto })
+  async categoryCounts(@GetUser() user: AuthenticatedUser): Promise<CategoryCountsDto> {
+    return this.propertiesService.categoryCounts(user);
   }
 
   @Get('agent-options')

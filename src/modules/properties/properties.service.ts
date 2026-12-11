@@ -14,6 +14,7 @@ import {
   ListingStatus,
   ListingVisibility,
   PropertyPurpose,
+  PropertyType,
   RentPeriod,
   UserRole,
   UserStatus,
@@ -28,6 +29,7 @@ import {
 import { CreatePropertyDto } from './dto/create-property.dto.js';
 import {
   AgentOptionDto,
+  CategoryCountsDto,
   CityOptionDto,
   PropertyDetailDto,
   PropertyListItemDto,
@@ -265,12 +267,17 @@ export class PropertiesService {
   }
 
   /** Cities that have listings the actor can see, most listings first (filter chips). */
-  async findCities(actor: Actor): Promise<CityOptionDto[]> {
-    const where: Prisma.PropertyWhereInput = canViewAll(actor)
+  /** Listings the caller can see, for counts: everything (admins), their own (agents) or live public ones (buyers). */
+  private visibleTo(actor: Actor): Prisma.PropertyWhereInput {
+    return canViewAll(actor)
       ? { deletedAt: null }
       : actor.role === UserRole.agent
         ? { deletedAt: null, agentId: actor.id }
         : userVisibleListing;
+  }
+
+  async findCities(actor: Actor): Promise<CityOptionDto[]> {
+    const where = this.visibleTo(actor);
 
     const groups = await this.prisma.property.groupBy({
       by: ['city'],
@@ -280,6 +287,19 @@ export class PropertiesService {
       take: 30,
     });
     return groups.map((group) => ({ city: group.city, count: group._count._all }));
+  }
+
+  /** Counts for the home screen's Buy / Rent / Plots / Commercial buttons. */
+  async categoryCounts(actor: Actor): Promise<CategoryCountsDto> {
+    const where = this.visibleTo(actor);
+    const [total, sale, rent, plot, commercial] = await Promise.all([
+      this.prisma.property.count({ where }),
+      this.prisma.property.count({ where: { ...where, purpose: PropertyPurpose.sale } }),
+      this.prisma.property.count({ where: { ...where, purpose: PropertyPurpose.rent } }),
+      this.prisma.property.count({ where: { ...where, propertyType: PropertyType.plot } }),
+      this.prisma.property.count({ where: { ...where, propertyType: PropertyType.commercial } }),
+    ]);
+    return { total, sale, rent, plot, commercial };
   }
 
   /** Active agents for the form's agent picker, searched in the database and capped. */

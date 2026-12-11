@@ -120,6 +120,15 @@ export class CityOptionDto {
   @ApiProperty({ example: 24, description: 'Listings in this city you can see' }) count: number;
 }
 
+/** Home screen category buttons: listings the caller can see in each. */
+export class CategoryCountsDto {
+  @ApiProperty() total: number;
+  @ApiProperty({ description: 'For sale' }) sale: number;
+  @ApiProperty({ description: 'For rent' }) rent: number;
+  @ApiProperty() plot: number;
+  @ApiProperty() commercial: number;
+}
+
 export class AgentOptionDto {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'Ketan Shah' }) fullName: string;
