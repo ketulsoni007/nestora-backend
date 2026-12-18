@@ -16,6 +16,7 @@ import {
     ToTrimmedString,
 } from '../../../common/transforms/form-data.transforms.js';
 import { PASSWORD_PATTERN, PASSWORD_PATTERN_MESSAGE } from './register.dto.js';
+import { ToIndianMobile } from '../../../common/transforms/phone.transform.js';
 
 /**
  * Edit my profile (multipart: the photo goes in `profileImage`). Every field
@@ -30,9 +31,9 @@ export class UpdateProfileDto {
     @MaxLength(150, { message: 'Full name must be at most 150 characters long' })
     fullName?: string;
 
-    @ApiPropertyOptional({ example: '+919876543210' })
+    @ApiPropertyOptional({ example: '9876543210', description: 'Saved as the 10 digits; +91 is accepted' })
     @IsOptional()
-    @ToTrimmedString()
+    @ToIndianMobile()
     @IsPhoneNumber('IN', { message: 'Please provide a valid Indian phone number' })
     phone?: string;
 

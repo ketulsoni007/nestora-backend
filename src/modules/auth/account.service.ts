@@ -24,6 +24,7 @@ import type {
     UpdateProfileDto,
 } from './dto/account.dto.js';
 import type { UserResponseDto } from './dto/user-response.dto.js';
+import { phoneVariants } from '../../common/transforms/phone.transform.js';
 
 const AVATAR_BUCKET = 'profile-pictures';
 const SALT_ROUNDS = 12;
@@ -94,7 +95,7 @@ export class AccountService {
 
         if (dto.phone && dto.phone !== current.phone) {
             const taken = await this.prisma.user.findFirst({
-                where: { phone: dto.phone, id: { not: actor.id } },
+                where: { phone: { in: phoneVariants(dto.phone) }, id: { not: actor.id } },
                 select: { id: true },
             });
             if (taken) throw new ConflictException('User with this phone number already exists');

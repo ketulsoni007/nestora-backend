@@ -28,6 +28,7 @@ import {
     PUBLIC_USER_SELECT,
     RefreshTokenPayload,
 } from './auth.utils.js';
+import { phoneVariants } from '../../common/transforms/phone.transform.js';
 
 const AVATAR_BUCKET = 'profile-pictures';
 
@@ -312,7 +313,7 @@ export class AuthService {
             where: {
                 OR: [
                     { email: { equals: email, mode: 'insensitive' } },
-                    { phone },
+                    { phone: { in: phoneVariants(phone) } },
                 ],
             },
             select: { email: true },

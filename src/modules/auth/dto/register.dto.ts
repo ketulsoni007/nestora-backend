@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { UserRole } from '../../../generated/prisma/enums.js';
 import { normalizeEmail } from '../auth.utils.js';
+import { ToIndianMobile } from '../../../common/transforms/phone.transform.js';
 
 /** Roles anyone can sign up as. Admin accounts are never self-registered. */
 export const SELF_REGISTER_ROLES = [UserRole.user, UserRole.agent] as const;
@@ -55,9 +56,10 @@ export class RegisterDto {
     email: string;
 
     @ApiProperty({
-        description: 'User phone number',
-        example: '+919876543210',
+        description: 'Indian mobile number. +91, spaces and dashes are accepted; it is saved as the 10 digits.',
+        example: '9876543210',
     })
+    @ToIndianMobile()
     @IsString()
     @IsNotEmpty({ message: 'Phone number is required' })
     @IsPhoneNumber('IN', {
