@@ -62,7 +62,7 @@ if (process.env.NODE_ENV === 'development') {
       },
       'JWT-refresh',
     )
-    .addServer(`http://localhost:${port}`, 'Development server')
+    .addServer('/', 'Current server')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
